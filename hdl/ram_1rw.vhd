@@ -19,6 +19,8 @@
 -- 2026-05-16  1.0      mrosiere	Created
 -- 2026-10-05  1.1      mrosiere Remove unused std.textio, assert DEPTH is a
 --                               power of 2
+-- 2026-12-08  1.2      mrosiere SIM_RANDOM_INIT : pseudo-random initial content
+--                               in simulation (ram_init of ram_pkg)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -27,13 +29,15 @@ use ieee.numeric_std.all;
 
 library asylum;
 use asylum.math_pkg.all;
+use asylum.ram_pkg.all;
 
 entity ram_1rw is
   -- =====[ Interfaces ]==========================
   generic (
-    WIDTH     : natural := 32;
-    DEPTH     : natural := 32;
-    SYNC_READ : boolean := false
+    WIDTH           : natural := 32;
+    DEPTH           : natural := 32;
+    SYNC_READ       : boolean := false;
+    SIM_RANDOM_INIT : boolean := false  -- Simulation only : pseudo-random initial content (else 'U')
     );
   port (
     clk_i        : in  std_logic;
@@ -49,10 +53,16 @@ end ram_1rw;
 
 architecture rtl of ram_1rw is
   -- =====[ Types ]===============================
-  type ram_t is array (DEPTH-1 downto 0) of std_logic_vector(WIDTH -1 downto 0);
+  subtype ram_t is ram_array_t(DEPTH-1 downto 0)(WIDTH -1 downto 0);
 
   -- =====[ Registers ]===========================
-  signal ram_r  : ram_t;
+  -- Initial content : simulation only (ram_init of ram_pkg), synthesis sees
+  -- no initial value
+  signal ram_r  : ram_t
+-- pragma translate_off
+                  := ram_init(DEPTH, WIDTH, SIM_RANDOM_INIT, ram_1rw'path_name)
+-- pragma translate_on
+                  ;
   signal rdata_r: std_logic_vector(WIDTH-1 downto 0);
   
   -- =====[ Signals ]=============================

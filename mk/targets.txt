@@ -43,6 +43,11 @@ sim_2rw_2c_2x8b_same_clock                 : ram_2rw_2c (WIDTH=8, DEPTH=2), same
 sim_2rw_2c_64x32b_port0_fast               : ram_2rw_2c (WIDTH=32, DEPTH=64), clk0 7 ns, clk1 23 ns (port 0 faster), every scenario
 sim_64x32b_async_read                      : All RAMs and sbi_ram, asynchronous read (WIDTH=32, DEPTH=64), every scenario
 sim_64x32b_sync_read                       : All RAMs and sbi_ram, synchronous read (WIDTH=32, DEPTH=64), every scenario
+sim_init_16x8b                             : Initial content of all RAMs (WIDTH=8, DEPTH=16) - build only (scenarios of TESTS_LIST)
+sim_init_16x8b_default_undefined           : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = false, every word read before any write is U
+sim_init_16x8b_random_defined              : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, every word read before any write is defined (no U)
+sim_init_16x8b_random_instances_differ     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, two instances of each RAM have different contents
+sim_init_16x8b_random_reproducible         : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, the content is ram_init of the instance path (same at every run)
 syn_ram_1r1w_256x8b_read_sync              : Synthesis (Artix-7, sky130) of ram_1r1w, 256x8 bits, synchronous read
 syn_ram_1r1w_2c_256x8b                     : Synthesis (Artix-7, sky130) of ram_1r1w_2c, 256x8 bits
 syn_ram_1r1w_2c_32x32b                     : Synthesis (Artix-7, sky130) of ram_1r1w_2c, 32x32 bits (default generics)

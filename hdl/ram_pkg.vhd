@@ -10,9 +10,10 @@ package ram_pkg is
 component ram_1r1w is
   -- =====[ Interfaces ]==========================
   generic (
-    WIDTH     : natural := 32;
-    DEPTH     : natural := 32;
-    SYNC_READ : boolean := false
+    WIDTH           : natural := 32;
+    DEPTH           : natural := 32;
+    SYNC_READ       : boolean := false;
+    SIM_RANDOM_INIT : boolean := false  -- Simulation only : pseudo-random initial content (else 'U')
     );
   port (
     clk_i        : in  std_logic;
@@ -30,8 +31,9 @@ end component ram_1r1w;
 
 component ram_1r1w_2c is
   generic (
-    WIDTH        : natural := 32                                   -- Word width
-   ;DEPTH        : natural := 32                                   -- Number of words (power of 2)
+    WIDTH           : natural := 32                                -- Word width
+   ;DEPTH           : natural := 32                                -- Number of words (power of 2)
+   ;SIM_RANDOM_INIT : boolean := false                             -- Simulation only : pseudo-random initial content (else 'U')
   );
   port (
     -- Write port
@@ -52,9 +54,10 @@ end component ram_1r1w_2c;
 component ram_1rw is
   -- =====[ Interfaces ]==========================
   generic (
-    WIDTH     : natural := 32;
-    DEPTH     : natural := 32;
-    SYNC_READ : boolean := false
+    WIDTH           : natural := 32;
+    DEPTH           : natural := 32;
+    SYNC_READ       : boolean := false;
+    SIM_RANDOM_INIT : boolean := false  -- Simulation only : pseudo-random initial content (else 'U')
     );
   port (
     clk_i        : in  std_logic;
@@ -71,9 +74,10 @@ end component ram_1rw;
 component ram_2r1w is
   -- =====[ Interfaces ]==========================
   generic (
-    WIDTH     : natural := 32;
-    DEPTH     : natural := 32;
-    SYNC_READ : boolean := false
+    WIDTH           : natural := 32;
+    DEPTH           : natural := 32;
+    SYNC_READ       : boolean := false;
+    SIM_RANDOM_INIT : boolean := false  -- Simulation only : pseudo-random initial content (else 'U')
     );
   port (
     clk_i        : in  std_logic;
@@ -95,8 +99,9 @@ end component ram_2r1w;
 
 component ram_2rw_2c is
   generic (
-    WIDTH        : natural := 32                                   -- Word width
-   ;DEPTH        : natural := 32                                   -- Number of words (power of 2)
+    WIDTH           : natural := 32                                -- Word width
+   ;DEPTH           : natural := 32                                -- Number of words (power of 2)
+   ;SIM_RANDOM_INIT : boolean := false                             -- Simulation only : pseudo-random initial content (else 'U')
   );
   port (
     -- Port 0
@@ -120,9 +125,10 @@ end component ram_2rw_2c;
 
 component sbi_ram is
     generic (
-        NAME       : string  := "";
-        DEPTH      : natural := 256;
-        SYNC_READ  : boolean := false
+        NAME            : string  := "";
+        DEPTH           : natural := 256;
+        SYNC_READ       : boolean := false;
+        SIM_RANDOM_INIT : boolean := false  -- Simulation only : pseudo-random initial content of the RAM (else 'U')
     );
     port (
     clk_i            : in    std_logic;
@@ -136,4 +142,72 @@ end component sbi_ram;
 
 -- [COMPONENT_INSERT][END]
 
+  -----------------------------------------------------------------------------
+  -- Initial content of the memories (simulation only)
+  -----------------------------------------------------------------------------
+  -- A RAM is not reset : its content at power-up is unknown. The memory
+  -- array of each RAM starts with ram_init(DEPTH, WIDTH, SIM_RANDOM_INIT,
+  -- <its 'path_name>), called between translate_off and translate_on :
+  -- synthesis sees no initial value, whatever SIM_RANDOM_INIT.
+  type ram_array_t is array (natural range <>) of std_logic_vector;
+
+  -- depth words of width bits :
+  -- * random = false : 'U' (a read of a word never written stays visible)
+  -- * random = true  : pseudo-random bits seeded by name, the same at every
+  --   run and different for each instance (an unknown content, but defined)
+  function ram_init
+    (depth  : natural
+    ;width  : natural
+    ;random : boolean
+    ;name   : string
+    ) return ram_array_t;
+
 end ram_pkg;
+
+package body ram_pkg is
+
+  -- One step of the xorshift32 generator (G. Marsaglia) : unsigned
+  -- arithmetic, no integer overflow
+  function xorshift
+    (x      : unsigned(32-1 downto 0)
+    ) return unsigned is
+    variable v : unsigned(32-1 downto 0) := x;
+  begin
+    v := v xor shift_left (v, 13);
+    v := v xor shift_right(v, 17);
+    v := v xor shift_left (v,  5);
+    return v;
+  end function;
+
+  function ram_init
+    (depth  : natural
+    ;width  : natural
+    ;random : boolean
+    ;name   : string
+    ) return ram_array_t is
+    variable ram   : ram_array_t(depth-1 downto 0)(width-1 downto 0); -- 'U'
+    variable state : unsigned(32-1 downto 0) := x"2545F491";          -- Any non-zero value
+  begin
+    if random
+    then
+      -- Seed : every character of name mixed into the state
+      for i in name'range
+      loop
+        state := xorshift(state xor to_unsigned(character'pos(name(i)), 32));
+      end loop;
+
+      -- One step of the generator per bit
+      for w in ram'range
+      loop
+        for b in ram(w)'range
+        loop
+          state     := xorshift(state);
+          ram(w)(b) := state(0);
+        end loop;
+      end loop;
+    end if;
+
+    return ram;
+  end function;
+
+end package body ram_pkg;

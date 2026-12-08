@@ -26,9 +26,13 @@ CAPI=2:
 #                               clock per port) and ram_2rw_2c (true dual-port
 #                               RAM, one clock per port), their testbenches ;
 #                               syn_ram_2rw_2c_* on yosys_synth >= 1.1.1
+# 2026-12-08  1.4.0    mrosiere SIM_RANDOM_INIT on every RAM : pseudo-random
+#                               initial content in simulation (ram_init of
+#                               ram_pkg), no initial value for synthesis ;
+#                               tb_ram_init
 #-----------------------------------------------------------------------------
 
-name        : asylum:component:ram:1.3.0
+name        : asylum:component:ram:1.4.0
 description : RAM with 1 read port and 1 write port
 
 filesets:
@@ -106,6 +110,25 @@ filesets:
       - sim/ram_1r1w_2c/tb_ram_1r1w_2c_enables_pkg.vhd
       - sim/ram_1r1w_2c/tb_ram_1r1w_2c_tests_pkg.vhd
       - sim/ram_1r1w_2c/tb_ram_1r1w_2c.vhd
+    file_type : vhdlSource-2008
+    depend    :
+      - bitvis:verification:uvvm
+      # string_pkg list_length / list_item / list_contains (TESTS_LIST)
+      - ">=asylum:utils:pkg:1.10.0"
+
+  #---------------------------------------
+  # Testbench of the initial content of the RAMs (SIM_RANDOM_INIT), one
+  # package per scenario
+  #---------------------------------------
+  files_sim_init:
+    files:
+      - sim/ram_init/tb_ram_init_bfm_pkg.vhd
+      - sim/ram_init/tb_ram_init_random_defined_pkg.vhd
+      - sim/ram_init/tb_ram_init_random_instances_differ_pkg.vhd
+      - sim/ram_init/tb_ram_init_random_reproducible_pkg.vhd
+      - sim/ram_init/tb_ram_init_default_undefined_pkg.vhd
+      - sim/ram_init/tb_ram_init_tests_pkg.vhd
+      - sim/ram_init/tb_ram_init.vhd
     file_type : vhdlSource-2008
     depend    :
       - bitvis:verification:uvvm
@@ -862,6 +885,73 @@ targets:
       - DEPTH=2
       - CLK0_PERIOD=10
       - CLK1_PERIOD=10
+
+  #---------------------------------------
+  # tb_ram_init : initial content of every RAM (SIM_RANDOM_INIT), 3
+  # instances each (2 random, 1 default), nothing written. One
+  # configuration (16x8 bits) : sim_init_16x8b (build only) and one
+  # sim_init_16x8b_<test> target per scenario.
+  #---------------------------------------
+  sim_init_16x8b: &sim_ram_init
+    << : *default
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - build only (scenarios of TESTS_LIST)
+    filesets_append :
+      - files_sim_init
+    toplevel        : tb_ram_init
+    parameters      :
+      - TESTS_LIST
+      - WIDTH=8
+      - DEPTH=16
+    default_tool    : ghdl
+    tools :
+      ghdl :
+        analyze_options :
+          - "$(GHDL_ANALYZE_OPTION)"
+          - "-Wall"
+          - "-frelaxed"
+        run_options     :
+          - "$(GHDL_RUN_OPTION)"
+          - "--ieee-asserts=disable"
+
+  #---------------------------------------
+  sim_init_16x8b_random_defined:
+  #---------------------------------------
+    << : *sim_ram_init
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, every word read before any write is defined (no U)
+    parameters      :
+      - TESTS_LIST=random_defined
+      - WIDTH=8
+      - DEPTH=16
+
+  #---------------------------------------
+  sim_init_16x8b_random_instances_differ:
+  #---------------------------------------
+    << : *sim_ram_init
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, two instances of each RAM have different contents
+    parameters      :
+      - TESTS_LIST=random_instances_differ
+      - WIDTH=8
+      - DEPTH=16
+
+  #---------------------------------------
+  sim_init_16x8b_random_reproducible:
+  #---------------------------------------
+    << : *sim_ram_init
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, the content is ram_init of the instance path (same at every run)
+    parameters      :
+      - TESTS_LIST=random_reproducible
+      - WIDTH=8
+      - DEPTH=16
+
+  #---------------------------------------
+  sim_init_16x8b_default_undefined:
+  #---------------------------------------
+    << : *sim_ram_init
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = false, every word read before any write is U
+    parameters      :
+      - TESTS_LIST=default_undefined
+      - WIDTH=8
+      - DEPTH=16
 
 scripts:
 
