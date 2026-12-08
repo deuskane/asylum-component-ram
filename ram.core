@@ -113,6 +113,25 @@ filesets:
       - ">=asylum:utils:pkg:1.10.0"
 
   #---------------------------------------
+  # Testbench of the initial content of the RAMs (SIM_RANDOM_INIT), one
+  # package per scenario
+  #---------------------------------------
+  files_sim_init:
+    files:
+      - sim/ram_init/tb_ram_init_bfm_pkg.vhd
+      - sim/ram_init/tb_ram_init_random_defined_pkg.vhd
+      - sim/ram_init/tb_ram_init_random_instances_differ_pkg.vhd
+      - sim/ram_init/tb_ram_init_random_reproducible_pkg.vhd
+      - sim/ram_init/tb_ram_init_default_undefined_pkg.vhd
+      - sim/ram_init/tb_ram_init_tests_pkg.vhd
+      - sim/ram_init/tb_ram_init.vhd
+    file_type : vhdlSource-2008
+    depend    :
+      - bitvis:verification:uvvm
+      # string_pkg list_length / list_item / list_contains (TESTS_LIST)
+      - ">=asylum:utils:pkg:1.10.0"
+
+  #---------------------------------------
   # Lint / synthesis check : wrapper of sbi_ram, and ghdl_synth.sh /
   # ghdl_synth.mk (pre_run hook of lint_ghdl_synth_*) of
   # asylum:utils:ghdl_synth, a core without dependency (ram cannot depend
@@ -862,6 +881,73 @@ targets:
       - DEPTH=2
       - CLK0_PERIOD=10
       - CLK1_PERIOD=10
+
+  #---------------------------------------
+  # tb_ram_init : initial content of every RAM (SIM_RANDOM_INIT), 3
+  # instances each (2 random, 1 default), nothing written. One
+  # configuration (16x8 bits) : sim_init_16x8b (build only) and one
+  # sim_init_16x8b_<test> target per scenario.
+  #---------------------------------------
+  sim_init_16x8b: &sim_ram_init
+    << : *default
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - build only (scenarios of TESTS_LIST)
+    filesets_append :
+      - files_sim_init
+    toplevel        : tb_ram_init
+    parameters      :
+      - TESTS_LIST
+      - WIDTH=8
+      - DEPTH=16
+    default_tool    : ghdl
+    tools :
+      ghdl :
+        analyze_options :
+          - "$(GHDL_ANALYZE_OPTION)"
+          - "-Wall"
+          - "-frelaxed"
+        run_options     :
+          - "$(GHDL_RUN_OPTION)"
+          - "--ieee-asserts=disable"
+
+  #---------------------------------------
+  sim_init_16x8b_random_defined:
+  #---------------------------------------
+    << : *sim_ram_init
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, every word read before any write is defined (no U)
+    parameters      :
+      - TESTS_LIST=random_defined
+      - WIDTH=8
+      - DEPTH=16
+
+  #---------------------------------------
+  sim_init_16x8b_random_instances_differ:
+  #---------------------------------------
+    << : *sim_ram_init
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, two instances of each RAM have different contents
+    parameters      :
+      - TESTS_LIST=random_instances_differ
+      - WIDTH=8
+      - DEPTH=16
+
+  #---------------------------------------
+  sim_init_16x8b_random_reproducible:
+  #---------------------------------------
+    << : *sim_ram_init
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = true, the content is ram_init of the instance path (same at every run)
+    parameters      :
+      - TESTS_LIST=random_reproducible
+      - WIDTH=8
+      - DEPTH=16
+
+  #---------------------------------------
+  sim_init_16x8b_default_undefined:
+  #---------------------------------------
+    << : *sim_ram_init
+    description     : Initial content of all RAMs (WIDTH=8, DEPTH=16) - SIM_RANDOM_INIT = false, every word read before any write is U
+    parameters      :
+      - TESTS_LIST=default_undefined
+      - WIDTH=8
+      - DEPTH=16
 
 scripts:
 
