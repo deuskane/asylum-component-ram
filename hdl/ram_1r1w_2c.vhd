@@ -40,11 +40,13 @@ use     ieee.numeric_std.all;
 
 library asylum;
 use     asylum.math_pkg.all;
+use     asylum.ram_pkg.all;
 
 entity ram_1r1w_2c is
   generic (
-    WIDTH        : natural := 32                                   -- Word width
-   ;DEPTH        : natural := 32                                   -- Number of words (power of 2)
+    WIDTH           : natural := 32                                -- Word width
+   ;DEPTH           : natural := 32                                -- Number of words (power of 2)
+   ;SIM_RANDOM_INIT : boolean := false                             -- Simulation only : pseudo-random initial content (else 'U')
   );
   port (
     -- Write port
@@ -64,9 +66,15 @@ end entity ram_1r1w_2c;
 
 architecture rtl of ram_1r1w_2c is
 
-  type ram_t is array (DEPTH-1 downto 0) of std_logic_vector(WIDTH-1 downto 0);
+  subtype ram_t is ram_array_t(DEPTH-1 downto 0)(WIDTH-1 downto 0);
 
-  signal   ram_r       : ram_t;
+  -- Initial content : simulation only (ram_init of ram_pkg), synthesis sees
+  -- no initial value
+  signal   ram_r       : ram_t
+-- synthesis translate_off
+                         := ram_init(DEPTH, WIDTH, SIM_RANDOM_INIT, ram_1r1w_2c'path_name)
+-- synthesis translate_on
+                         ;
   signal   rdata1_r    : std_logic_vector(WIDTH-1 downto 0);
 
 begin  -- architecture rtl

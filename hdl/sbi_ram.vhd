@@ -33,9 +33,10 @@ use asylum.sbi_pkg.all;
 -- RAM wrapper entity with SBI interface
 entity sbi_ram is
     generic (
-        NAME       : string  := "";
-        DEPTH      : natural := 256;
-        SYNC_READ  : boolean := false
+        NAME            : string  := "";
+        DEPTH           : natural := 256;
+        SYNC_READ       : boolean := false;
+        SIM_RANDOM_INIT : boolean := false  -- Simulation only : pseudo-random initial content of the RAM (else 'U')
     );
     port (
     clk_i            : in    std_logic;
@@ -61,9 +62,10 @@ begin
     -- -------------------------------------------------------------------------
     u_ram_1rw : ram_1rw
         generic map (
-            DEPTH     => 2**ADDR_WIDTH,
-            WIDTH     => sbi_ini_i.wdata'length,
-            SYNC_READ => SYNC_READ
+            DEPTH           => 2**ADDR_WIDTH,
+            WIDTH           => sbi_ini_i.wdata'length,
+            SYNC_READ       => SYNC_READ,
+            SIM_RANDOM_INIT => SIM_RANDOM_INIT
         )
         port map (
             clk_i   => clk_i,
