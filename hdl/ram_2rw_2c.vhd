@@ -36,6 +36,8 @@
 -- Date        Version  Author   Description
 -- 2026-11-26  1.0      mrosiere Created
 -- 2026-11-27  1.1      mrosiere Collisions : comment
+-- 2026-12-08  1.2      mrosiere SIM_RANDOM_INIT : pseudo-random initial content
+--                               in simulation (ram_init of ram_pkg)
 -------------------------------------------------------------------------------
 
 library ieee;

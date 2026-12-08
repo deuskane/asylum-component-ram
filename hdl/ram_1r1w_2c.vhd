@@ -32,6 +32,8 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-27  1.0      mrosiere Created
+-- 2026-12-08  1.1      mrosiere SIM_RANDOM_INIT : pseudo-random initial content
+--                               in simulation (ram_init of ram_pkg)
 -------------------------------------------------------------------------------
 
 library ieee;

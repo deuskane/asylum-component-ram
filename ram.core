@@ -26,9 +26,13 @@ CAPI=2:
 #                               clock per port) and ram_2rw_2c (true dual-port
 #                               RAM, one clock per port), their testbenches ;
 #                               syn_ram_2rw_2c_* on yosys_synth >= 1.1.1
+# 2026-12-08  1.4.0    mrosiere SIM_RANDOM_INIT on every RAM : pseudo-random
+#                               initial content in simulation (ram_init of
+#                               ram_pkg), no initial value for synthesis ;
+#                               tb_ram_init
 #-----------------------------------------------------------------------------
 
-name        : asylum:component:ram:1.3.0
+name        : asylum:component:ram:1.4.0
 description : RAM with 1 read port and 1 write port
 
 filesets:

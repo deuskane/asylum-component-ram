@@ -18,6 +18,7 @@
 -- Date        Version  Author  Description
 -- 2026-05-16  1.0      mrosiere Created
 -- 2026-10-05  1.1      mrosiere Assert DEPTH is a power of 2 (rounded down)
+-- 2026-12-08  1.2      mrosiere SIM_RANDOM_INIT forwarded to ram_1rw
 -------------------------------------------------------------------------------
 
 library ieee;
