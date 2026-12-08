@@ -65,7 +65,7 @@ This IP gathers the RAMs of Asylum. They are plain VHDL arrays, written so that 
 - **`ram_1r1w_2c`**: one write port and one registered read port, **each with its own clock** (a simple dual-port block RAM), the storage of a dual-clock FIFO;
 - **`ram_2rw_2c`**: two read / write ports, **each with its own clock** (a true dual-port block RAM), for two writers on two clocks.
 
-`ram_1r1w`, `ram_2r1w` and `ram_1rw` share the same generics (`WIDTH`, `DEPTH`, `SYNC_READ`) and a clock enable; `ram_1r1w_2c` and `ram_2rw_2c` have `WIDTH`, `DEPTH`, and a clock, a clock enable and a chip select per port.
+`ram_1r1w`, `ram_2r1w` and `ram_1rw` share the same generics (`WIDTH`, `DEPTH`, `SYNC_READ`) and a clock enable; `ram_1r1w_2c` and `ram_2rw_2c` have `WIDTH`, `DEPTH`, and a clock, a clock enable and a chip select per port. Every RAM has `SIM_RANDOM_INIT` (initial content in simulation only).
 
 ## Features
 
@@ -74,6 +74,7 @@ This IP gathers the RAMs of Asylum. They are plain VHDL arrays, written so that 
 - Registered read during a write of the same address: the old word (read-first)
 - Synchronous write on the rising edge of `clk_i`, clock enable `cke_i` on every port
 - No reset of the memory: block RAM and distributed RAM friendly
+- `SIM_RANDOM_INIT = true` (every RAM): pseudo-random initial content in simulation instead of `'U'`, synthesis unchanged
 - `sbi_ram`: data width of the SBI bus, zero wait state (`SYNC_READ = false`) or one wait state (`SYNC_READ = true`), its name in `sbi_tgt_o.info` (`NAME`, or `RAM<DEPTH>B`)
 - `ram_1r1w_2c`: write port on `clk0_i`, registered read port on `clk1_i` (unrelated clocks), one process per clock: the template every synthesis tool infers
 - `ram_2rw_2c`: two ports on two unrelated clocks, each one reads (registered, one cycle of latency) or writes one word per cycle of its clock; `rdata` unchanged by a write (no change)
@@ -185,8 +186,11 @@ The word width of `sbi_ram` is the width of the `wdata` field of the SBI signals
 | `DEPTH` | natural | `32` (`sbi_ram`: `256`) | Number of words, a power of 2 (simulation assertion of severity `error` otherwise) |
 | `SYNC_READ` | boolean | `false` | `false`: combinational read; `true`: registered read (`sbi_ram`: one wait state). Not on `ram_2rw_2c` and `ram_1r1w_2c` (always registered) |
 | `NAME` | string | `""` | `sbi_ram` only: name in `sbi_tgt_o.info`; `""` gives `RAM<DEPTH>B` (e.g. `RAM256B`) |
+| `SIM_RANDOM_INIT` | boolean | `false` | Simulation only: `false`, the memory starts at `'U'`; `true`, it starts with a pseudo-random content. No effect on synthesis |
 
 The address has `log2(DEPTH)` bits (rounded down): with a `DEPTH` that is not a power of 2, the words `2**log2(DEPTH)` to `DEPTH-1` cannot be addressed (`sbi_ram` instantiates `2**log2(DEPTH)` words).
+
+`SIM_RANDOM_INIT`: a RAM is not reset, its content at power-up is unknown. By default the simulation shows it as `'U'`, so that a read of a word never written is visible. A design that may read such a word on purpose (e.g. a CPU register file or stack read before any write) sets `SIM_RANDOM_INIT = true`: the memory then starts with defined pseudo-random bits, as on silicon, instead of stopping the simulation on `'U'` / `'X'`. The content is `ram_init` of [ram_pkg](hdl/ram_pkg.vhd), seeded by the `'path_name` of the memory: the same at every run, different for each instance. The initial value is between `translate_off` and `translate_on`: synthesis sees no initial value, whatever the generic (same netlists and figures).
 
 ## Resources
 
@@ -227,7 +231,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): eac
 | [hdl/ram_2rw_2c.vhd](hdl/ram_2rw_2c.vhd) | `ram_2rw_2c` | Two read / write ports, one clock per port |
 | [hdl/ram_1r1w_2c.vhd](hdl/ram_1r1w_2c.vhd) | `ram_1r1w_2c` | One write port, one registered read port, one clock per port |
 | [hdl/sbi_ram.vhd](hdl/sbi_ram.vhd) | `sbi_ram` | `ram_1rw` on the SBI bus, ready logic, target name |
-| [hdl/ram_pkg.vhd](hdl/ram_pkg.vhd) | `ram_pkg` | Components |
+| [hdl/ram_pkg.vhd](hdl/ram_pkg.vhd) | `ram_pkg` | Components, `ram_init` (initial content in simulation, `SIM_RANDOM_INIT`) |
 
 ### Write and read
 
@@ -288,6 +292,8 @@ This IP has no software-visible registers: every SBI address of `sbi_ram` below 
 
 | [sim/ram_1r1w_2c/tb_ram_1r1w_2c.vhd](sim/ram_1r1w_2c/tb_ram_1r1w_2c.vhd) | `ram_1r1w_2c` | Self-checking UVVM testbench, generics `TESTS_LIST`, `WIDTH`, `DEPTH` (power of 2, >= 2), `CLK0_PERIOD`, `CLK1_PERIOD` (ns): the port helpers of `tb_ram_2rw_2c_bfm_pkg` (port 0 drives the write port, port 1 the read port), a monitor of `rdata1_o` (changes on a rising edge of `clk1` only) |
 
+| [sim/ram_init/tb_ram_init.vhd](sim/ram_init/tb_ram_init.vhd) | every RAM | Initial content (`SIM_RANDOM_INIT`), generics `TESTS_LIST`, `WIDTH`, `DEPTH`: three instances of each RAM (two with `SIM_RANDOM_INIT = true`, one with `false`), nothing written; every port reads every address, read data sampled a quarter period after the rising edge |
+
 Scenarios in `tb_ram_<name>_pkg`, cycle, model and SBI helpers in [tb_ram_bfm_pkg](sim/ram/tb_ram_bfm_pkg.vhd), names and dispatch in [tb_ram_tests_pkg](sim/ram/tb_ram_tests_pkg.vhd); for `ram_2rw_2c`, in `tb_ram_2rw_2c_<name>_pkg`, [tb_ram_2rw_2c_bfm_pkg](sim/ram_2rw_2c/tb_ram_2rw_2c_bfm_pkg.vhd) and [tb_ram_2rw_2c_tests_pkg](sim/ram_2rw_2c/tb_ram_2rw_2c_tests_pkg.vhd).
 
 ### Scenarios (`TESTS_LIST`)
@@ -321,6 +327,17 @@ With `SYNC_READ = false` the read data are checked on every cycle (no registered
 | `read_during_write` | 64 | One port reads the same address on every cycle while the other one writes every other address: the read word stays the old one; then the new words are read back. Port 1 reads while port 0 writes, then the reverse |
 | `enables` | 18 | On each port: `cke = 0` or `cs = 0` blocks the write and the read (`rdata` held), a write keeps `rdata` (no change) |
 
+`tb_ram_init` (16 words of 8 bits), every read port of every RAM (8 ports: `ram_2r1w` and `ram_2rw_2c` have two):
+
+| Name | Checks | Description |
+|------|--------|-------------|
+| `random_defined` | 256 | `SIM_RANDOM_INIT = true`: every word read before any write is made of `0` and `1` only |
+| `random_instances_differ` | 8 | `SIM_RANDOM_INIT = true`: the two instances of a RAM (same generics) have different contents |
+| `random_reproducible` | 256 | `SIM_RANDOM_INIT = true`: every word is the one of `ram_init(DEPTH, WIDTH, true, <path of the instance>)`: the content only depends on the instance path, the same at every run |
+| `default_undefined` | 128 | `SIM_RANDOM_INIT = false`: every word read before any write is `'U'` |
+
+`tb_ram_init` was checked with 10 RTL mutants (scratch copies), each scenario run alone: `ram_init` never random, seed independent of the name, `'0'` instead of `'U'` when not random, only the first word random, `SIM_RANDOM_INIT` ignored by `ram_1r1w` or `ram_1rw`, always random in `ram_2rw_2c`, not forwarded by `sbi_ram`, the same seed for every `ram_2r1w`, `ram_1r1w_2c` seeded by `'instance_name`: every mutant is killed.
+
 `tb_ram_1r1w_2c`, reference configuration (16 words of 8 bits, write clock 10 ns, read clock 13 ns):
 
 | Name | Checks | Description |
@@ -352,6 +369,8 @@ The two-clock testbenches were checked with RTL mutants (scratch copies), each s
 | `sim_1r1w_2c_64x32b_write_fast` | `tb_ram_1r1w_2c` | `WIDTH = 32`, `DEPTH = 64`, write clock 7 ns, read clock 23 ns, every scenario (281 checks) |
 | `sim_1r1w_2c_16x8b_read_fast` | `tb_ram_1r1w_2c` | `WIDTH = 8`, `DEPTH = 16`, write clock 23 ns, read clock 7 ns, every scenario (122 checks) |
 | `sim_1r1w_2c_2x8b_same_clock` | `tb_ram_1r1w_2c` | `WIDTH = 8`, `DEPTH = 2`, both clocks of 10 ns with their edges together, every scenario (15 checks) |
+| `sim_init_16x8b` | `tb_ram_init` | `WIDTH = 8`, `DEPTH = 16`: build and elaboration only |
+| `sim_init_16x8b_<name>` | `tb_ram_init` | One target per scenario: `_random_defined`, `_random_instances_differ`, `_random_reproducible`, `_default_undefined` (648 checks in all) |
 | `lint_ghdl` | `asylum.sbi_ram_wrapper` | GHDL `-Wall` analysis of every RAM and of [syn/sbi_ram_wrapper.vhd](syn/sbi_ram_wrapper.vhd) (`sbi_ram` with flat SBI ports), elaboration of `sbi_ram_wrapper` |
 | `lint_ghdl_synth_<ram>_<config>` | the RAM, or `sbi_ram_wrapper` | `ghdl --synth` check (no latch, synthesizable) of `ram_1r1w`, `ram_2r1w`, `ram_1rw`: `32x32b_read_async` (default generics), `256x8b_read_sync`; of `ram_2rw_2c` and `ram_1r1w_2c`: `32x32b` (default generics), `256x8b`; of `sbi_ram`: `32x8b_read_async`, `256x8b_read_sync` |
 
