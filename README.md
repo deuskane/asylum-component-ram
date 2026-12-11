@@ -354,29 +354,29 @@ The two-clock testbenches were checked with RTL mutants (scratch copies), each s
 | Target | Toplevel | Description |
 |--------|----------|-------------|
 | `default` | `ram_1r1w` | HDL fileset (not a simulation) |
-| `sim_16x8b_sync_read` | `tb_ram` | Reference configuration (`WIDTH = 8`, `DEPTH = 16`, `SYNC_READ = true`): build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
+| `_sim_16x8b_sync_read` | `tb_ram` | Reference configuration (`WIDTH = 8`, `DEPTH = 16`, `SYNC_READ = true`): build and elaboration only (`TESTS_LIST` empty, no check), base of the scenario targets and of the list runs |
 | `sim_16x8b_sync_read_<name>` | `tb_ram` | One target per scenario: `sim_16x8b_sync_read_write_read`, `_read_during_write`, `_clock_enable`, `_read_enable`, `_write_enable`, `_random`, `_sbi_write_read`, `_sbi_aliasing`, `_sbi_name` (4445 checks in all) |
 | `sim_16x8b_async_read` | `tb_ram` | `WIDTH = 8`, `DEPTH = 16`, `SYNC_READ = false`, every scenario (4769 checks) |
 | `sim_64x32b_sync_read` | `tb_ram` | `WIDTH = 32`, `DEPTH = 64`, `SYNC_READ = true`, every scenario (5645 checks) |
 | `sim_64x32b_async_read` | `tb_ram` | `WIDTH = 32`, `DEPTH = 64`, `SYNC_READ = false`, every scenario (6833 checks) |
-| `sim_2rw_2c_16x8b` | `tb_ram_2rw_2c` | `ram_2rw_2c` reference configuration (`WIDTH = 8`, `DEPTH = 16`, `CLK0_PERIOD = 10`, `CLK1_PERIOD = 13`): build and elaboration only |
+| `_sim_2rw_2c_16x8b` | `tb_ram_2rw_2c` | `ram_2rw_2c` reference configuration (`WIDTH = 8`, `DEPTH = 16`, `CLK0_PERIOD = 10`, `CLK1_PERIOD = 13`): build and elaboration only (no check) |
 | `sim_2rw_2c_16x8b_<name>` | `tb_ram_2rw_2c` | One target per scenario: `_port0`, `_port1`, `_cross`, `_concurrent`, `_read_during_write`, `_enables` (162 checks in all) |
 | `sim_2rw_2c_64x32b_port0_fast` | `tb_ram_2rw_2c` | `WIDTH = 32`, `DEPTH = 64`, `clk0` 7 ns, `clk1` 23 ns, every scenario (695 checks) |
 | `sim_2rw_2c_16x8b_port1_fast` | `tb_ram_2rw_2c` | `WIDTH = 8`, `DEPTH = 16`, `clk0` 23 ns, `clk1` 7 ns, every scenario (182 checks) |
 | `sim_2rw_2c_2x8b_same_clock` | `tb_ram_2rw_2c` | `WIDTH = 8`, `DEPTH = 2`, both clocks of 10 ns with their edges together, every scenario (35 checks) |
-| `sim_1r1w_2c_16x8b` | `tb_ram_1r1w_2c` | `ram_1r1w_2c` reference configuration (`WIDTH = 8`, `DEPTH = 16`, clocks 10 / 13 ns): build and elaboration only |
+| `_sim_1r1w_2c_16x8b` | `tb_ram_1r1w_2c` | `ram_1r1w_2c` reference configuration (`WIDTH = 8`, `DEPTH = 16`, clocks 10 / 13 ns): build and elaboration only (no check) |
 | `sim_1r1w_2c_16x8b_<name>` | `tb_ram_1r1w_2c` | One target per scenario: `_write_read`, `_concurrent`, `_read_during_write`, `_enables` (81 checks in all) |
 | `sim_1r1w_2c_64x32b_write_fast` | `tb_ram_1r1w_2c` | `WIDTH = 32`, `DEPTH = 64`, write clock 7 ns, read clock 23 ns, every scenario (281 checks) |
 | `sim_1r1w_2c_16x8b_read_fast` | `tb_ram_1r1w_2c` | `WIDTH = 8`, `DEPTH = 16`, write clock 23 ns, read clock 7 ns, every scenario (122 checks) |
 | `sim_1r1w_2c_2x8b_same_clock` | `tb_ram_1r1w_2c` | `WIDTH = 8`, `DEPTH = 2`, both clocks of 10 ns with their edges together, every scenario (15 checks) |
-| `sim_init_16x8b` | `tb_ram_init` | `WIDTH = 8`, `DEPTH = 16`: build and elaboration only |
+| `_sim_init_16x8b` | `tb_ram_init` | `WIDTH = 8`, `DEPTH = 16`: build and elaboration only (no check) |
 | `sim_init_16x8b_<name>` | `tb_ram_init` | One target per scenario: `_random_defined`, `_random_instances_differ`, `_random_reproducible`, `_default_undefined` (648 checks in all) |
 | `lint_ghdl` | `asylum.sbi_ram_wrapper` | GHDL `-Wall` analysis of every RAM and of [syn/sbi_ram_wrapper.vhd](syn/sbi_ram_wrapper.vhd) (`sbi_ram` with flat SBI ports), elaboration of `sbi_ram_wrapper` |
 | `lint_ghdl_synth_<ram>_<config>` | the RAM, or `sbi_ram_wrapper` | `ghdl --synth` check (no latch, synthesizable) of `ram_1r1w`, `ram_2r1w`, `ram_1rw`: `32x32b_read_async` (default generics), `256x8b_read_sync`; of `ram_2rw_2c` and `ram_1r1w_2c`: `32x32b` (default generics), `256x8b`; of `sbi_ram`: `32x8b_read_async`, `256x8b_read_sync` |
 
 The reference configuration has a build-only base target and one target per scenario: one CI job per scenario, a failure is isolated. Every other configuration has one target that runs the whole list: the `TEST <i>/<N>` header names a failing scenario. FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
 
-Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-component-ram/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`.
+Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-component-ram/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`. Build-only targets start with `_`: they are not in the CI nor in `make nonreg_sim`, run them with `make _sim_<name>`.
 
 ### How to Run
 
@@ -395,14 +395,14 @@ make TARGETS_FILTER=sbi_ram nonreg_syn
 To run a list of scenarios, build the testbench once, then run the list without recompiling, either with FuseSoC (same `--build-root` and `--no-export` as the Makefile, so that the build of the target is reused; any generic of the target can be overridden after the VLNV):
 
 ```bash
-make sim_16x8b_sync_read                     # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_16x8b_sync_read asylum:component:ram:1.4.0 --TESTS_LIST=random,write_read
+make _sim_16x8b_sync_read                    # build and elaboration (TESTS_LIST empty)
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_16x8b_sync_read asylum:component:ram:1.4.0 --TESTS_LIST=random,write_read
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values apply:
 
 ```bash
-cd build/asylum_component_ram_1.4.0/sim_16x8b_sync_read-ghdl
+cd build/asylum_component_ram_1.4.0/_sim_16x8b_sync_read-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=random,write_read -gWIDTH=8 -gDEPTH=16 -gSYNC_READ=true"
 ```
 
