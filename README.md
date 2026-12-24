@@ -37,8 +37,8 @@ This IP is a family of six RAMs, and each one can be used alone. They are plain 
 
 - Word width and number of words set by generics
 - RAMs with one clock: combinational or registered read
+- RAMs with one clock: a registered read during a write of the same address returns the old word
 - RAMs with two clocks: unrelated clocks, registered read
-- Registered read during a write of the same address: the old word
 - RAMs without bus: one access per port on every clock cycle, with a clock enable
 - No reset of the memory, so that a block RAM can be inferred
 - `sbi_ram`: zero or one wait state on the SBI bus
@@ -152,7 +152,7 @@ With a single writer, use `ram_1r1w_2c`: it is simpler, and it is the usual temp
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | `WIDTH` | natural | `32` | Word width in bits. Not on `sbi_ram`: its words have the width of the bus |
-| `DEPTH` | natural | `32`, `256` for `sbi_ram` | Number of words, a power of 2. Otherwise the simulation reports an error, and only the first `2**log2(DEPTH)` words can be used (`log2` rounds down) |
+| `DEPTH` | natural | `32`, `256` for `sbi_ram` | Number of words: a power of 2, 1 included. With another value, only the first `2**log2(DEPTH)` words can be used (`log2` rounds down): the simulation reports an error, but the synthesis does not |
 | `SYNC_READ` | boolean | `false` | `false`: combinational read. `true`: registered read. Not on the RAMs with two clocks: their read is always registered |
 | `NAME` | string | `""` | `sbi_ram` only: instance name, visible in `sbi_tgt_o.info`. `""` gives `RAM<DEPTH>B`, for example `RAM256B` |
 | `SIM_RANDOM_INIT` | boolean | `false` | Simulation only: `true` starts with a pseudo-random content, see [Initial content](#initial-content) |
@@ -318,7 +318,7 @@ Scenarios of `tb_ram_init`:
 | `random_reproducible` | `SIM_RANDOM_INIT = true`: the content depends only on the path of the instance |
 | `default_undefined` | `SIM_RANDOM_INIT = false`: every word is `'U'` |
 
-Not simulated: collisions on the RAMs with two clocks, and a `DEPTH` that is not a power of 2. The last three testbenches were checked by mutation testing: see [sim/README.md](sim/README.md). How to run the targets or a list of scenarios, and the CI: [verification flow](https://github.com/deuskane/asylum-project/blob/main/doc/verification.md).
+Not simulated: collisions on the RAMs with two clocks, and a `DEPTH` of 1 or that is not a power of 2. The last three testbenches were checked by mutation testing: see [sim/README.md](sim/README.md). How to run the targets or a list of scenarios, and the CI: [verification flow](https://github.com/deuskane/asylum-project/blob/main/doc/verification.md).
 
 ## Dependencies and Related IPs
 
@@ -328,7 +328,7 @@ Not simulated: collisions on the RAMs with two clocks, and a `DEPTH` that is not
 | `asylum:utils:ghdl_synth`, `asylum:utils:yosys_synth` (>= 1.1.1 for `ram_2rw_2c`) | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | Scripts of the lint and syn targets |
 | `bitvis:verification:uvvm` | [UVVM](https://github.com/UVVM/UVVM) | Verification library, SBI BFM |
 
-Used by [FIFO](https://github.com/deuskane/asylum-component-fifo) (`ram_1r1w`, `ram_1r1w_2c`), [stack](https://github.com/deuskane/asylum-component-stack) (`ram_1r1w`) and [PicoSoC](https://github.com/deuskane/asylum-soc-picosoc) (`sbi_ram`). All the IPs: [asylum-project](https://github.com/deuskane/asylum-project).
+Used by [FIFO](https://github.com/deuskane/asylum-component-fifo) (`ram_1r1w`, `ram_1r1w_2c`), [stack](https://github.com/deuskane/asylum-component-stack) (`ram_1r1w`), the register files of the [8-bit](https://github.com/deuskane/asylum-processor-OpenBlaze8) and [32-bit](https://github.com/deuskane/asylum-processor-WardRV) processors (`ram_1r1w`, `ram_2r1w`) and [PicoSoC](https://github.com/deuskane/asylum-soc-picosoc) (`sbi_ram`). All the IPs: [asylum-project](https://github.com/deuskane/asylum-project).
 
 ## License
 
