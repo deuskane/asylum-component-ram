@@ -30,9 +30,11 @@ CAPI=2:
 #                               initial content in simulation (ram_init of
 #                               ram_pkg), no initial value for synthesis ;
 #                               tb_ram_init
+# 2027-01-01  1.4.1    mrosiere sbi_ram, SYNC_READ = false : ready always 1, it
+#                               does not depend on cs any more
 #-----------------------------------------------------------------------------
 
-name        : asylum:component:ram:1.4.0
+name        : asylum:component:ram:1.4.1
 description : RAM with 1 read port and 1 write port
 
 filesets:

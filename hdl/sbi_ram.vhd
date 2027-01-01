@@ -6,7 +6,7 @@
 -- Author     : Mathieu Rosiere
 -- Company    : 
 -- Created    : 2026-05-16
--- Last update: 2026-05-16
+-- Last update: 2027-01-01
 -- Platform   : 
 -- Standard   : VHDL'87
 -------------------------------------------------------------------------------
@@ -19,6 +19,7 @@
 -- 2026-05-16  1.0      mrosiere Created
 -- 2026-10-05  1.1      mrosiere Assert DEPTH is a power of 2 (rounded down)
 -- 2026-12-08  1.2      mrosiere SIM_RANDOM_INIT forwarded to ram_1rw
+-- 2027-01-01  1.3      mrosiere SYNC_READ = false : ready always 1 (does not depend on cs)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -99,10 +100,10 @@ begin
         ready <= ready_r;
     end generate gen_sync_ready;
 
-    -- for asynchronous read mode
+    -- for asynchronous read mode : always ready, no path from cs to ready
     gen_async_ready: if SYNC_READ = false
     generate
-        ready <= sbi_ini_i.cs;
+        ready <= '1';
     end generate gen_async_ready; 
 
     sbi_tgt_o.ready <= ready; 

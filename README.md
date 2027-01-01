@@ -159,7 +159,7 @@ With a single writer, use `ram_1r1w_2c`: it is simpler, and it is the usual temp
 
 ## Resources
 
-**SkyWater sky130, version 1.4.0**
+**SkyWater sky130, version 1.4.1**
 
 | Rule | Description | Objective | Area (µm²) | kGE | Fmax (MHz) |
 |---|---|---|---|---|---|
@@ -176,7 +176,7 @@ With a single writer, use `ram_1r1w_2c`: it is simpler, and it is the usual temp
 | `syn_sbi_ram_32x8b_read_async` | `sbi_ram`, `DEPTH = 32` | speed<br>area | 10095<br>9623 | 2.69<br>2.56 | 618.9<br>500.1 |
 | `syn_sbi_ram_256x8b_read_sync` | `sbi_ram`, `SYNC_READ = true` | speed<br>area | 80274<br>78305 | 21.39<br>20.86 | 467.5<br>320.4 |
 
-**Lattice ECP5, version 1.4.0**
+**Lattice ECP5, version 1.4.1**
 
 | Rule | Description | Objective | LUT4 | FF | CCU2C | LUTRAM | MUX | BRAM | DSP | Fmax (MHz) |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -190,7 +190,7 @@ With a single writer, use `ram_1r1w_2c`: it is simpler, and it is the usual temp
 | `syn_ram_2rw_2c_256x8b` | `ram_2rw_2c`, `WIDTH = 8`, `DEPTH = 256` | speed<br>area | -<br>4 | -<br>0 | -<br>0 | -<br>0 | -<br>0 | -<br>1 | -<br>0 | -<br>- |
 | `syn_ram_1r1w_2c_32x32b` | `ram_1r1w_2c` | speed<br>area | -<br>35 | -<br>32 | -<br>0 | -<br>16 | -<br>0 | -<br>0 | -<br>0 | -<br>- |
 | `syn_ram_1r1w_2c_256x8b` | `ram_1r1w_2c`, `WIDTH = 8`, `DEPTH = 256` | speed<br>area | -<br>2 | -<br>0 | -<br>0 | -<br>0 | -<br>0 | -<br>1 | -<br>0 | -<br>- |
-| `syn_sbi_ram_32x8b_read_async` | `sbi_ram`, `DEPTH = 32` | speed<br>area | 10<br>10 | 0<br>0 | 0<br>0 | 4<br>4 | 0<br>0 | 0<br>0 | 0<br>0 | 315.4<br>316.3 |
+| `syn_sbi_ram_32x8b_read_async` | `sbi_ram`, `DEPTH = 32` | speed<br>area | 10<br>10 | 0<br>0 | 0<br>0 | 4<br>4 | 0<br>0 | 0<br>0 | 0<br>0 | 313.7<br>308.2 |
 | `syn_sbi_ram_256x8b_read_sync` | `sbi_ram`, `SYNC_READ = true` | speed<br>area | 3<br>3 | 1<br>1 | 0<br>0 | 0<br>0 | 0<br>0 | 1<br>1 | 0<br>0 | 154.2<br>154.2 |
 
 [How the figures are measured](https://github.com/deuskane/asylum-project/blob/main/doc/resources.md). The RAMs with two clocks have no `clk_i` port, so only their area is measured. On the ECP5, the flip-flops of `ram_1r1w` and `ram_2r1w` belong to the logic that Yosys adds around the block RAM to return the old word (see [Read during write](#read-during-write)).
@@ -243,8 +243,8 @@ The path from the memory to the read register goes from the clock of the write t
 
 ### SBI bus
 
-- `SYNC_READ = false`: `ready` follows `cs`, so an access takes one cycle.
-- `SYNC_READ = true`: `ready` comes one cycle after `cs`, so an access takes two cycles.
+- `SYNC_READ = false`: `ready` is always 1, so an access takes one cycle.
+- `SYNC_READ = true`: `ready` is a register, set one cycle after `cs`, so an access takes two cycles.
 
 `sbi_ram` decodes only the `log2(DEPTH)` low address bits: its content is repeated in the rest of the address space. The interconnect decodes the base address.
 
