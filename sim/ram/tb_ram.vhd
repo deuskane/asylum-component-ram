@@ -184,6 +184,7 @@ begin
 
   -----------------------------------------------------------------------------
   -- SBI monitor : wait states of each access, ready only during an access
+  -- (SYNC_READ = true) or always (SYNC_READ = false)
   -----------------------------------------------------------------------------
   p_sbi_monitor : process (clk) is
     variable v_cnt : natural := 0;
@@ -207,10 +208,15 @@ begin
           end if;
         else
           v_cnt := 0;
-          if sbi_tgt.ready = '1'
+          if SYNC_READ and sbi_tgt.ready = '1'
           then
             alert(ERROR, "sbi_ram: ready = 1 without cs", C_SCOPE);
           end if;
+        end if;
+        -- Combinational read : always ready, with or without cs
+        if not SYNC_READ and sbi_tgt.ready /= '1'
+        then
+          alert(ERROR, "sbi_ram: ready = 0 with SYNC_READ = false", C_SCOPE);
         end if;
       end if;
     end if;
